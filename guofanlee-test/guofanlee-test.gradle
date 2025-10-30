@@ -1,0 +1,11 @@
+plugins {
+    id 'org.springframework.build.runtimehints-agent'
+}
+
+description = "Spring Test"
+
+apply plugin: "kotlin"
+
+dependencies {
+    api(project(":spring-context"))
+}
