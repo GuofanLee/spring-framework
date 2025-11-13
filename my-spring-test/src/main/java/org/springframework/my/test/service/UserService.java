@@ -7,4 +7,7 @@ package org.springframework.my.test.service;
  * @since 2025-10-30 18:10
  */
 public interface UserService {
+
+    String getName();
+
 }

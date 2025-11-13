@@ -2,10 +2,11 @@ plugins {
     id 'org.springframework.build.runtimehints-agent'
 }
 
-description = "Spring Test"
+description = "My Spring Test"
 
 apply plugin: "kotlin"
 
 dependencies {
     api(project(":spring-context"))
+    api("org.aspectj:aspectjweaver")
 }
