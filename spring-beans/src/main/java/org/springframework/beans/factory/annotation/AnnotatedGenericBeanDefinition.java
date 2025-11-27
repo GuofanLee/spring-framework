@@ -43,66 +43,68 @@ import org.springframework.util.Assert;
 @SuppressWarnings("serial")
 public class AnnotatedGenericBeanDefinition extends GenericBeanDefinition implements AnnotatedBeanDefinition {
 
-	private final AnnotationMetadata metadata;
+    private final AnnotationMetadata metadata;
 
-	@Nullable
-	private MethodMetadata factoryMethodMetadata;
-
-
-	/**
-	 * Create a new AnnotatedGenericBeanDefinition for the given bean class.
-	 * @param beanClass the loaded bean class
-	 */
-	public AnnotatedGenericBeanDefinition(Class<?> beanClass) {
-		setBeanClass(beanClass);
-		this.metadata = AnnotationMetadata.introspect(beanClass);
-	}
-
-	/**
-	 * Create a new AnnotatedGenericBeanDefinition for the given annotation metadata,
-	 * allowing for ASM-based processing and avoidance of early loading of the bean class.
-	 * Note that this constructor is functionally equivalent to
-	 * {@link org.springframework.context.annotation.ScannedGenericBeanDefinition
-	 * ScannedGenericBeanDefinition}, however the semantics of the latter indicate that a
-	 * bean was discovered specifically via component-scanning as opposed to other means.
-	 * @param metadata the annotation metadata for the bean class in question
-	 * @since 3.1.1
-	 */
-	public AnnotatedGenericBeanDefinition(AnnotationMetadata metadata) {
-		Assert.notNull(metadata, "AnnotationMetadata must not be null");
-		if (metadata instanceof StandardAnnotationMetadata sam) {
-			setBeanClass(sam.getIntrospectedClass());
-		}
-		else {
-			setBeanClassName(metadata.getClassName());
-		}
-		this.metadata = metadata;
-	}
-
-	/**
-	 * Create a new AnnotatedGenericBeanDefinition for the given annotation metadata,
-	 * based on an annotated class and a factory method on that class.
-	 * @param metadata the annotation metadata for the bean class in question
-	 * @param factoryMethodMetadata metadata for the selected factory method
-	 * @since 4.1.1
-	 */
-	public AnnotatedGenericBeanDefinition(AnnotationMetadata metadata, MethodMetadata factoryMethodMetadata) {
-		this(metadata);
-		Assert.notNull(factoryMethodMetadata, "MethodMetadata must not be null");
-		setFactoryMethodName(factoryMethodMetadata.getMethodName());
-		this.factoryMethodMetadata = factoryMethodMetadata;
-	}
+    @Nullable
+    private MethodMetadata factoryMethodMetadata;
 
 
-	@Override
-	public final AnnotationMetadata getMetadata() {
-		return this.metadata;
-	}
+    /**
+     * Create a new AnnotatedGenericBeanDefinition for the given bean class.
+     * @param beanClass the loaded bean class
+     */
+    public AnnotatedGenericBeanDefinition(Class<?> beanClass) {
+        //给父类 AbstractBeanDefinition 中的 beanClass 属性赋值
+        setBeanClass(beanClass);
+        //解析并封装 Bean 类上的注解信息
+        this.metadata = AnnotationMetadata.introspect(beanClass);
+    }
 
-	@Override
-	@Nullable
-	public final MethodMetadata getFactoryMethodMetadata() {
-		return this.factoryMethodMetadata;
-	}
+    /**
+     * Create a new AnnotatedGenericBeanDefinition for the given annotation metadata,
+     * allowing for ASM-based processing and avoidance of early loading of the bean class.
+     * Note that this constructor is functionally equivalent to
+     * {@link org.springframework.context.annotation.ScannedGenericBeanDefinition
+     * ScannedGenericBeanDefinition}, however the semantics of the latter indicate that a
+     * bean was discovered specifically via component-scanning as opposed to other means.
+     * @param metadata the annotation metadata for the bean class in question
+     * @since 3.1.1
+     */
+    public AnnotatedGenericBeanDefinition(AnnotationMetadata metadata) {
+        Assert.notNull(metadata, "AnnotationMetadata must not be null");
+        if (metadata instanceof StandardAnnotationMetadata sam) {
+            setBeanClass(sam.getIntrospectedClass());
+        }
+        else {
+            setBeanClassName(metadata.getClassName());
+        }
+        this.metadata = metadata;
+    }
+
+    /**
+     * Create a new AnnotatedGenericBeanDefinition for the given annotation metadata,
+     * based on an annotated class and a factory method on that class.
+     * @param metadata the annotation metadata for the bean class in question
+     * @param factoryMethodMetadata metadata for the selected factory method
+     * @since 4.1.1
+     */
+    public AnnotatedGenericBeanDefinition(AnnotationMetadata metadata, MethodMetadata factoryMethodMetadata) {
+        this(metadata);
+        Assert.notNull(factoryMethodMetadata, "MethodMetadata must not be null");
+        setFactoryMethodName(factoryMethodMetadata.getMethodName());
+        this.factoryMethodMetadata = factoryMethodMetadata;
+    }
+
+
+    @Override
+    public final AnnotationMetadata getMetadata() {
+        return this.metadata;
+    }
+
+    @Override
+    @Nullable
+    public final MethodMetadata getFactoryMethodMetadata() {
+        return this.factoryMethodMetadata;
+    }
 
 }

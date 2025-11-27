@@ -38,58 +38,68 @@ import org.springframework.util.Assert;
  */
 public class AnnotationScopeMetadataResolver implements ScopeMetadataResolver {
 
-	private final ScopedProxyMode defaultProxyMode;
+    private final ScopedProxyMode defaultProxyMode;
 
-	protected Class<? extends Annotation> scopeAnnotationType = Scope.class;
-
-
-	/**
-	 * Construct a new {@code AnnotationScopeMetadataResolver}.
-	 * @see #AnnotationScopeMetadataResolver(ScopedProxyMode)
-	 * @see ScopedProxyMode#NO
-	 */
-	public AnnotationScopeMetadataResolver() {
-		this.defaultProxyMode = ScopedProxyMode.NO;
-	}
-
-	/**
-	 * Construct a new {@code AnnotationScopeMetadataResolver} using the
-	 * supplied default {@link ScopedProxyMode}.
-	 * @param defaultProxyMode the default scoped-proxy mode
-	 */
-	public AnnotationScopeMetadataResolver(ScopedProxyMode defaultProxyMode) {
-		Assert.notNull(defaultProxyMode, "'defaultProxyMode' must not be null");
-		this.defaultProxyMode = defaultProxyMode;
-	}
+    protected Class<? extends Annotation> scopeAnnotationType = Scope.class;
 
 
-	/**
-	 * Set the type of annotation that is checked for by this
-	 * {@code AnnotationScopeMetadataResolver}.
-	 * @param scopeAnnotationType the target annotation type
-	 */
-	public void setScopeAnnotationType(Class<? extends Annotation> scopeAnnotationType) {
-		Assert.notNull(scopeAnnotationType, "'scopeAnnotationType' must not be null");
-		this.scopeAnnotationType = scopeAnnotationType;
-	}
+    /**
+     * Construct a new {@code AnnotationScopeMetadataResolver}.
+     * @see #AnnotationScopeMetadataResolver(ScopedProxyMode)
+     * @see ScopedProxyMode#NO
+     */
+    public AnnotationScopeMetadataResolver() {
+        this.defaultProxyMode = ScopedProxyMode.NO;
+    }
+
+    /**
+     * Construct a new {@code AnnotationScopeMetadataResolver} using the
+     * supplied default {@link ScopedProxyMode}.
+     * @param defaultProxyMode the default scoped-proxy mode
+     */
+    public AnnotationScopeMetadataResolver(ScopedProxyMode defaultProxyMode) {
+        Assert.notNull(defaultProxyMode, "'defaultProxyMode' must not be null");
+        this.defaultProxyMode = defaultProxyMode;
+    }
 
 
-	@Override
-	public ScopeMetadata resolveScopeMetadata(BeanDefinition definition) {
-		ScopeMetadata metadata = new ScopeMetadata();
-		if (definition instanceof AnnotatedBeanDefinition annDef) {
-			AnnotationAttributes attributes = AnnotationConfigUtils.attributesFor(
-					annDef.getMetadata(), this.scopeAnnotationType);
-			if (attributes != null) {
-				metadata.setScopeName(attributes.getString("value"));
-				ScopedProxyMode proxyMode = attributes.getEnum("proxyMode");
-				if (proxyMode == ScopedProxyMode.DEFAULT) {
-					proxyMode = this.defaultProxyMode;
-				}
-				metadata.setScopedProxyMode(proxyMode);
-			}
-		}
-		return metadata;
-	}
+    /**
+     * Set the type of annotation that is checked for by this
+     * {@code AnnotationScopeMetadataResolver}.
+     * @param scopeAnnotationType the target annotation type
+     */
+    public void setScopeAnnotationType(Class<? extends Annotation> scopeAnnotationType) {
+        Assert.notNull(scopeAnnotationType, "'scopeAnnotationType' must not be null");
+        this.scopeAnnotationType = scopeAnnotationType;
+    }
+
+
+    @Override
+    public ScopeMetadata resolveScopeMetadata(BeanDefinition definition) {
+        /* ScopeMetadata 用于封装 Bean 上标注的 @Scope 注解中的属性信息
+         * ScopeMetadata 类中包含两个属性，其默认值分别为
+         *  private String scopeName = BeanDefinition.SCOPE_SINGLETON;
+         *  private ScopedProxyMode scopedProxyMode = ScopedProxyMode.NO;
+         */
+        ScopeMetadata metadata = new ScopeMetadata();
+        if (definition instanceof AnnotatedBeanDefinition annDef) {
+            //获取 Bean 上标注的 @Scope 注解
+            AnnotationAttributes attributes = AnnotationConfigUtils.attributesFor(
+                    annDef.getMetadata(), this.scopeAnnotationType);
+            //如果 Bean 上没有 @Scope 注解，则不进入下面的分支，而是直接返回默认的 ScopeMetadata 对象
+            if (attributes != null) {
+                //获取 @Scope 注解中的 value 属性值（singleton 或者 prototype），并设置到 ScopeMetadata 中
+                metadata.setScopeName(attributes.getString("value"));
+                //获取 @Scope 注解中的 proxyMode 属性值，并设置到 ScopeMetadata 中
+                ScopedProxyMode proxyMode = attributes.getEnum("proxyMode");
+                if (proxyMode == ScopedProxyMode.DEFAULT) {
+                    //如果 @Scope 注解中的 proxyMode 属性值为 ScopedProxyMode.DEFAULT，则使用默认的 ScopedProxyMode 值：ScopedProxyMode.NO
+                    proxyMode = this.defaultProxyMode;
+                }
+                metadata.setScopedProxyMode(proxyMode);
+            }
+        }
+        return metadata;
+    }
 
 }
