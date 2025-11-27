@@ -265,14 +265,15 @@ public class AnnotatedBeanDefinitionReader {
          * scopeMetadata 中有两个属性，一个 String scopeName="singleton"，一个 ScopedProxyMode scopedProxyMode=ScopedProxyMode.NO
          */
         ScopeMetadata scopeMetadata = this.scopeMetadataResolver.resolveScopeMetadata(abd);
-        //将 Bean 的作用域名称（singleton 或者 prototype）设置给 BeanDefinition 中的 scope 属性
+        //将 Bean 的作用域（singleton 或者 prototype）设置给 BeanDefinition 中的 scope 属性
         abd.setScope(scopeMetadata.getScopeName());
         //如果方法参数传进来的 name 为 null，则调用 this.beanNameGenerator.generateBeanName(abd, this.registry)) 生成 beanName（默认为类名首字母小写）
         String beanName = (name != null ? name : this.beanNameGenerator.generateBeanName(abd, this.registry));
 
-        //解析 Bean 上的 @Lazy、@Primary、@Fallback、@DependsOn、@Role、@Description 等注解，并将这些信息封装到 abd 中
+        //解析 Bean 上的 @Lazy、@Primary、@Fallback、@DependsOn、@Role、@Description 注解，并将这些信息封装到 BeanDefinition 中
         AnnotationConfigUtils.processCommonDefinitionAnnotations(abd);
         if (qualifiers != null) {
+            //目前 qualifiers 参数永远为 null，所以不会走当前分支
             for (Class<? extends Annotation> qualifier : qualifiers) {
                 if (Primary.class == qualifier) {
                     abd.setPrimary(true);
@@ -289,13 +290,17 @@ public class AnnotatedBeanDefinitionReader {
             }
         }
         if (customizers != null) {
+            //自定义 BeanDefinition 定制器，如果没有使用自定义 BeanDefinition 定制器，则该分支不会执行
             for (BeanDefinitionCustomizer customizer : customizers) {
                 customizer.customize(abd);
             }
         }
 
+        //将 BeanDefinition 和 beanName 封装到 BeanDefinitionHolder 对象中
         BeanDefinitionHolder definitionHolder = new BeanDefinitionHolder(abd, beanName);
+        //创建作用域代理：看不懂也没用过
         definitionHolder = AnnotationConfigUtils.applyScopedProxyMode(scopeMetadata, definitionHolder, this.registry);
+        //将 BeanDefinition 注册到容器中
         BeanDefinitionReaderUtils.registerBeanDefinition(definitionHolder, this.registry);
     }
 

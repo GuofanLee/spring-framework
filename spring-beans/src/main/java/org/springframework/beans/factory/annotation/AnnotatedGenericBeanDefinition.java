@@ -56,7 +56,7 @@ public class AnnotatedGenericBeanDefinition extends GenericBeanDefinition implem
     public AnnotatedGenericBeanDefinition(Class<?> beanClass) {
         //给父类 AbstractBeanDefinition 中的 beanClass 属性赋值
         setBeanClass(beanClass);
-        //解析并封装 Bean 类上的注解信息
+        //解析并封装 Bean 上的所有注解信息
         this.metadata = AnnotationMetadata.introspect(beanClass);
     }
 

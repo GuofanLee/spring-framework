@@ -83,17 +83,20 @@ public class AnnotationScopeMetadataResolver implements ScopeMetadataResolver {
          */
         ScopeMetadata metadata = new ScopeMetadata();
         if (definition instanceof AnnotatedBeanDefinition annDef) {
-            //获取 Bean 上标注的 @Scope 注解
+            /* 获取 Bean 上标注的 @Scope 注解
+             * annDef.getMetadata()：Bean 上的所有注解信息
+             * this.scopeAnnotationType：@Scope 注解的 Class 对象
+             */
             AnnotationAttributes attributes = AnnotationConfigUtils.attributesFor(
                     annDef.getMetadata(), this.scopeAnnotationType);
             //如果 Bean 上没有 @Scope 注解，则不进入下面的分支，而是直接返回默认的 ScopeMetadata 对象
             if (attributes != null) {
-                //获取 @Scope 注解中的 value 属性值（singleton 或者 prototype），并设置到 ScopeMetadata 中
+                //获取 @Scope 注解中的 value 属性值（singleton 或者 prototype），并设置给 ScopeMetadata 中的 scopeName 属性
                 metadata.setScopeName(attributes.getString("value"));
-                //获取 @Scope 注解中的 proxyMode 属性值，并设置到 ScopeMetadata 中
+                //获取 @Scope 注解中的 proxyMode 属性值，并设置给 ScopeMetadata 中的 scopedProxyMode 属性
                 ScopedProxyMode proxyMode = attributes.getEnum("proxyMode");
                 if (proxyMode == ScopedProxyMode.DEFAULT) {
-                    //如果 @Scope 注解中的 proxyMode 属性值为 ScopedProxyMode.DEFAULT，则使用默认的 ScopedProxyMode 值：ScopedProxyMode.NO
+                    //如果 @Scope 注解中的 proxyMode 属性值为 ScopedProxyMode.DEFAULT，则使用默认的 ScopedProxyMode：ScopedProxyMode.NO
                     proxyMode = this.defaultProxyMode;
                 }
                 metadata.setScopedProxyMode(proxyMode);

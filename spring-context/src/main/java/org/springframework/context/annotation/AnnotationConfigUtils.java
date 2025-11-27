@@ -61,242 +61,269 @@ import org.springframework.util.CollectionUtils;
  */
 public abstract class AnnotationConfigUtils {
 
-	/**
-	 * The bean name of the internally managed Configuration annotation processor.
-	 */
-	public static final String CONFIGURATION_ANNOTATION_PROCESSOR_BEAN_NAME =
-			"org.springframework.context.annotation.internalConfigurationAnnotationProcessor";
+    /**
+     * The bean name of the internally managed Configuration annotation processor.
+     */
+    public static final String CONFIGURATION_ANNOTATION_PROCESSOR_BEAN_NAME =
+            "org.springframework.context.annotation.internalConfigurationAnnotationProcessor";
 
-	/**
-	 * The bean name of the internally managed BeanNameGenerator for use when processing
-	 * {@link Configuration} classes. Set by {@link AnnotationConfigApplicationContext}
-	 * and {@code AnnotationConfigWebApplicationContext} during bootstrap in order to make
-	 * any custom name generation strategy available to the underlying
-	 * {@link ConfigurationClassPostProcessor}.
-	 * @since 3.1.1
-	 */
-	public static final String CONFIGURATION_BEAN_NAME_GENERATOR =
-			"org.springframework.context.annotation.internalConfigurationBeanNameGenerator";
+    /**
+     * The bean name of the internally managed BeanNameGenerator for use when processing
+     * {@link Configuration} classes. Set by {@link AnnotationConfigApplicationContext}
+     * and {@code AnnotationConfigWebApplicationContext} during bootstrap in order to make
+     * any custom name generation strategy available to the underlying
+     * {@link ConfigurationClassPostProcessor}.
+     * @since 3.1.1
+     */
+    public static final String CONFIGURATION_BEAN_NAME_GENERATOR =
+            "org.springframework.context.annotation.internalConfigurationBeanNameGenerator";
 
-	/**
-	 * The bean name of the internally managed Autowired annotation processor.
-	 */
-	public static final String AUTOWIRED_ANNOTATION_PROCESSOR_BEAN_NAME =
-			"org.springframework.context.annotation.internalAutowiredAnnotationProcessor";
+    /**
+     * The bean name of the internally managed Autowired annotation processor.
+     */
+    public static final String AUTOWIRED_ANNOTATION_PROCESSOR_BEAN_NAME =
+            "org.springframework.context.annotation.internalAutowiredAnnotationProcessor";
 
-	/**
-	 * The bean name of the internally managed common annotation processor.
-	 */
-	public static final String COMMON_ANNOTATION_PROCESSOR_BEAN_NAME =
-			"org.springframework.context.annotation.internalCommonAnnotationProcessor";
+    /**
+     * The bean name of the internally managed common annotation processor.
+     */
+    public static final String COMMON_ANNOTATION_PROCESSOR_BEAN_NAME =
+            "org.springframework.context.annotation.internalCommonAnnotationProcessor";
 
-	/**
-	 * The bean name of the internally managed JPA annotation processor.
-	 */
-	public static final String PERSISTENCE_ANNOTATION_PROCESSOR_BEAN_NAME =
-			"org.springframework.context.annotation.internalPersistenceAnnotationProcessor";
+    /**
+     * The bean name of the internally managed JPA annotation processor.
+     */
+    public static final String PERSISTENCE_ANNOTATION_PROCESSOR_BEAN_NAME =
+            "org.springframework.context.annotation.internalPersistenceAnnotationProcessor";
 
-	private static final String PERSISTENCE_ANNOTATION_PROCESSOR_CLASS_NAME =
-			"org.springframework.orm.jpa.support.PersistenceAnnotationBeanPostProcessor";
+    private static final String PERSISTENCE_ANNOTATION_PROCESSOR_CLASS_NAME =
+            "org.springframework.orm.jpa.support.PersistenceAnnotationBeanPostProcessor";
 
-	/**
-	 * The bean name of the internally managed @EventListener annotation processor.
-	 */
-	public static final String EVENT_LISTENER_PROCESSOR_BEAN_NAME =
-			"org.springframework.context.event.internalEventListenerProcessor";
+    /**
+     * The bean name of the internally managed @EventListener annotation processor.
+     */
+    public static final String EVENT_LISTENER_PROCESSOR_BEAN_NAME =
+            "org.springframework.context.event.internalEventListenerProcessor";
 
-	/**
-	 * The bean name of the internally managed EventListenerFactory.
-	 */
-	public static final String EVENT_LISTENER_FACTORY_BEAN_NAME =
-			"org.springframework.context.event.internalEventListenerFactory";
-
-
-	private static final ClassLoader classLoader = AnnotationConfigUtils.class.getClassLoader();
-
-	private static final boolean jakartaAnnotationsPresent =
-			ClassUtils.isPresent("jakarta.annotation.PostConstruct", classLoader);
-
-	private static final boolean jsr250Present =
-			ClassUtils.isPresent("javax.annotation.PostConstruct", classLoader);
-
-	private static final boolean jpaPresent =
-			ClassUtils.isPresent("jakarta.persistence.EntityManagerFactory", classLoader) &&
-					ClassUtils.isPresent(PERSISTENCE_ANNOTATION_PROCESSOR_CLASS_NAME, classLoader);
+    /**
+     * The bean name of the internally managed EventListenerFactory.
+     */
+    public static final String EVENT_LISTENER_FACTORY_BEAN_NAME =
+            "org.springframework.context.event.internalEventListenerFactory";
 
 
-	/**
-	 * Register all relevant annotation post processors in the given registry.
-	 * @param registry the registry to operate on
-	 */
-	public static void registerAnnotationConfigProcessors(BeanDefinitionRegistry registry) {
-		registerAnnotationConfigProcessors(registry, null);
-	}
+    private static final ClassLoader classLoader = AnnotationConfigUtils.class.getClassLoader();
 
-	/**
-	 * Register all relevant annotation post processors in the given registry.
-	 * @param registry the registry to operate on
-	 * @param source the configuration source element (already extracted)
-	 * that this registration was triggered from. May be {@code null}.
-	 * @return a Set of BeanDefinitionHolders, containing all bean definitions
-	 * that have actually been registered by this call
-	 */
-	public static Set<BeanDefinitionHolder> registerAnnotationConfigProcessors(
-			BeanDefinitionRegistry registry, @Nullable Object source) {
+    private static final boolean jakartaAnnotationsPresent =
+            ClassUtils.isPresent("jakarta.annotation.PostConstruct", classLoader);
 
-		DefaultListableBeanFactory beanFactory = unwrapDefaultListableBeanFactory(registry);
-		if (beanFactory != null) {
-			if (!(beanFactory.getDependencyComparator() instanceof AnnotationAwareOrderComparator)) {
-				beanFactory.setDependencyComparator(AnnotationAwareOrderComparator.INSTANCE);
-			}
-			if (!(beanFactory.getAutowireCandidateResolver() instanceof ContextAnnotationAutowireCandidateResolver)) {
-				beanFactory.setAutowireCandidateResolver(new ContextAnnotationAutowireCandidateResolver());
-			}
-		}
+    private static final boolean jsr250Present =
+            ClassUtils.isPresent("javax.annotation.PostConstruct", classLoader);
 
-		Set<BeanDefinitionHolder> beanDefs = CollectionUtils.newLinkedHashSet(6);
+    private static final boolean jpaPresent =
+            ClassUtils.isPresent("jakarta.persistence.EntityManagerFactory", classLoader) &&
+                    ClassUtils.isPresent(PERSISTENCE_ANNOTATION_PROCESSOR_CLASS_NAME, classLoader);
 
-		if (!registry.containsBeanDefinition(CONFIGURATION_ANNOTATION_PROCESSOR_BEAN_NAME)) {
-			RootBeanDefinition def = new RootBeanDefinition(ConfigurationClassPostProcessor.class);
-			def.setSource(source);
-			beanDefs.add(registerPostProcessor(registry, def, CONFIGURATION_ANNOTATION_PROCESSOR_BEAN_NAME));
-		}
 
-		if (!registry.containsBeanDefinition(AUTOWIRED_ANNOTATION_PROCESSOR_BEAN_NAME)) {
-			RootBeanDefinition def = new RootBeanDefinition(AutowiredAnnotationBeanPostProcessor.class);
-			def.setSource(source);
-			beanDefs.add(registerPostProcessor(registry, def, AUTOWIRED_ANNOTATION_PROCESSOR_BEAN_NAME));
-		}
+    /**
+     * Register all relevant annotation post processors in the given registry.
+     * @param registry the registry to operate on
+     */
+    public static void registerAnnotationConfigProcessors(BeanDefinitionRegistry registry) {
+        registerAnnotationConfigProcessors(registry, null);
+    }
 
-		// Check for Jakarta Annotations support, and if present add the CommonAnnotationBeanPostProcessor.
-		if ((jakartaAnnotationsPresent || jsr250Present) &&
-				!registry.containsBeanDefinition(COMMON_ANNOTATION_PROCESSOR_BEAN_NAME)) {
-			RootBeanDefinition def = new RootBeanDefinition(CommonAnnotationBeanPostProcessor.class);
-			def.setSource(source);
-			beanDefs.add(registerPostProcessor(registry, def, COMMON_ANNOTATION_PROCESSOR_BEAN_NAME));
-		}
+    /**
+     * Register all relevant annotation post processors in the given registry.
+     * @param registry the registry to operate on
+     * @param source the configuration source element (already extracted)
+     * that this registration was triggered from. May be {@code null}.
+     * @return a Set of BeanDefinitionHolders, containing all bean definitions
+     * that have actually been registered by this call
+     */
+    public static Set<BeanDefinitionHolder> registerAnnotationConfigProcessors(
+            BeanDefinitionRegistry registry, @Nullable Object source) {
 
-		// Check for JPA support, and if present add the PersistenceAnnotationBeanPostProcessor.
-		if (jpaPresent && !registry.containsBeanDefinition(PERSISTENCE_ANNOTATION_PROCESSOR_BEAN_NAME)) {
-			RootBeanDefinition def = new RootBeanDefinition();
-			try {
-				def.setBeanClass(ClassUtils.forName(PERSISTENCE_ANNOTATION_PROCESSOR_CLASS_NAME,
-						AnnotationConfigUtils.class.getClassLoader()));
-			}
-			catch (ClassNotFoundException ex) {
-				throw new IllegalStateException(
-						"Cannot load optional framework class: " + PERSISTENCE_ANNOTATION_PROCESSOR_CLASS_NAME, ex);
-			}
-			def.setSource(source);
-			beanDefs.add(registerPostProcessor(registry, def, PERSISTENCE_ANNOTATION_PROCESSOR_BEAN_NAME));
-		}
+        DefaultListableBeanFactory beanFactory = unwrapDefaultListableBeanFactory(registry);
+        if (beanFactory != null) {
+            if (!(beanFactory.getDependencyComparator() instanceof AnnotationAwareOrderComparator)) {
+                beanFactory.setDependencyComparator(AnnotationAwareOrderComparator.INSTANCE);
+            }
+            if (!(beanFactory.getAutowireCandidateResolver() instanceof ContextAnnotationAutowireCandidateResolver)) {
+                beanFactory.setAutowireCandidateResolver(new ContextAnnotationAutowireCandidateResolver());
+            }
+        }
 
-		if (!registry.containsBeanDefinition(EVENT_LISTENER_PROCESSOR_BEAN_NAME)) {
-			RootBeanDefinition def = new RootBeanDefinition(EventListenerMethodProcessor.class);
-			def.setSource(source);
-			beanDefs.add(registerPostProcessor(registry, def, EVENT_LISTENER_PROCESSOR_BEAN_NAME));
-		}
+        Set<BeanDefinitionHolder> beanDefs = CollectionUtils.newLinkedHashSet(6);
 
-		if (!registry.containsBeanDefinition(EVENT_LISTENER_FACTORY_BEAN_NAME)) {
-			RootBeanDefinition def = new RootBeanDefinition(DefaultEventListenerFactory.class);
-			def.setSource(source);
-			beanDefs.add(registerPostProcessor(registry, def, EVENT_LISTENER_FACTORY_BEAN_NAME));
-		}
+        if (!registry.containsBeanDefinition(CONFIGURATION_ANNOTATION_PROCESSOR_BEAN_NAME)) {
+            RootBeanDefinition def = new RootBeanDefinition(ConfigurationClassPostProcessor.class);
+            def.setSource(source);
+            beanDefs.add(registerPostProcessor(registry, def, CONFIGURATION_ANNOTATION_PROCESSOR_BEAN_NAME));
+        }
 
-		return beanDefs;
-	}
+        if (!registry.containsBeanDefinition(AUTOWIRED_ANNOTATION_PROCESSOR_BEAN_NAME)) {
+            RootBeanDefinition def = new RootBeanDefinition(AutowiredAnnotationBeanPostProcessor.class);
+            def.setSource(source);
+            beanDefs.add(registerPostProcessor(registry, def, AUTOWIRED_ANNOTATION_PROCESSOR_BEAN_NAME));
+        }
 
-	private static BeanDefinitionHolder registerPostProcessor(
-			BeanDefinitionRegistry registry, RootBeanDefinition definition, String beanName) {
+        // Check for Jakarta Annotations support, and if present add the CommonAnnotationBeanPostProcessor.
+        if ((jakartaAnnotationsPresent || jsr250Present) &&
+                !registry.containsBeanDefinition(COMMON_ANNOTATION_PROCESSOR_BEAN_NAME)) {
+            RootBeanDefinition def = new RootBeanDefinition(CommonAnnotationBeanPostProcessor.class);
+            def.setSource(source);
+            beanDefs.add(registerPostProcessor(registry, def, COMMON_ANNOTATION_PROCESSOR_BEAN_NAME));
+        }
 
-		definition.setRole(BeanDefinition.ROLE_INFRASTRUCTURE);
-		registry.registerBeanDefinition(beanName, definition);
-		return new BeanDefinitionHolder(definition, beanName);
-	}
+        // Check for JPA support, and if present add the PersistenceAnnotationBeanPostProcessor.
+        if (jpaPresent && !registry.containsBeanDefinition(PERSISTENCE_ANNOTATION_PROCESSOR_BEAN_NAME)) {
+            RootBeanDefinition def = new RootBeanDefinition();
+            try {
+                def.setBeanClass(ClassUtils.forName(PERSISTENCE_ANNOTATION_PROCESSOR_CLASS_NAME,
+                        AnnotationConfigUtils.class.getClassLoader()));
+            }
+            catch (ClassNotFoundException ex) {
+                throw new IllegalStateException(
+                        "Cannot load optional framework class: " + PERSISTENCE_ANNOTATION_PROCESSOR_CLASS_NAME, ex);
+            }
+            def.setSource(source);
+            beanDefs.add(registerPostProcessor(registry, def, PERSISTENCE_ANNOTATION_PROCESSOR_BEAN_NAME));
+        }
 
-	@Nullable
-	private static DefaultListableBeanFactory unwrapDefaultListableBeanFactory(BeanDefinitionRegistry registry) {
-		if (registry instanceof DefaultListableBeanFactory dlbf) {
-			return dlbf;
-		}
-		else if (registry instanceof GenericApplicationContext gac) {
-			return gac.getDefaultListableBeanFactory();
-		}
-		else {
-			return null;
-		}
-	}
+        if (!registry.containsBeanDefinition(EVENT_LISTENER_PROCESSOR_BEAN_NAME)) {
+            RootBeanDefinition def = new RootBeanDefinition(EventListenerMethodProcessor.class);
+            def.setSource(source);
+            beanDefs.add(registerPostProcessor(registry, def, EVENT_LISTENER_PROCESSOR_BEAN_NAME));
+        }
 
-	public static void processCommonDefinitionAnnotations(AnnotatedBeanDefinition abd) {
-		processCommonDefinitionAnnotations(abd, abd.getMetadata());
-	}
+        if (!registry.containsBeanDefinition(EVENT_LISTENER_FACTORY_BEAN_NAME)) {
+            RootBeanDefinition def = new RootBeanDefinition(DefaultEventListenerFactory.class);
+            def.setSource(source);
+            beanDefs.add(registerPostProcessor(registry, def, EVENT_LISTENER_FACTORY_BEAN_NAME));
+        }
 
-	static void processCommonDefinitionAnnotations(AnnotatedBeanDefinition abd, AnnotatedTypeMetadata metadata) {
-		AnnotationAttributes lazy = attributesFor(metadata, Lazy.class);
-		if (lazy != null) {
-			abd.setLazyInit(lazy.getBoolean("value"));
-		}
-		else if (abd.getMetadata() != metadata) {
-			lazy = attributesFor(abd.getMetadata(), Lazy.class);
-			if (lazy != null) {
-				abd.setLazyInit(lazy.getBoolean("value"));
-			}
-		}
+        return beanDefs;
+    }
 
-		if (metadata.isAnnotated(Primary.class.getName())) {
-			abd.setPrimary(true);
-		}
-		if (metadata.isAnnotated(Fallback.class.getName())) {
-			abd.setFallback(true);
-		}
-		AnnotationAttributes dependsOn = attributesFor(metadata, DependsOn.class);
-		if (dependsOn != null) {
-			abd.setDependsOn(dependsOn.getStringArray("value"));
-		}
+    private static BeanDefinitionHolder registerPostProcessor(
+            BeanDefinitionRegistry registry, RootBeanDefinition definition, String beanName) {
 
-		AnnotationAttributes role = attributesFor(metadata, Role.class);
-		if (role != null) {
-			abd.setRole(role.getNumber("value").intValue());
-		}
-		AnnotationAttributes description = attributesFor(metadata, Description.class);
-		if (description != null) {
-			abd.setDescription(description.getString("value"));
-		}
-	}
+        definition.setRole(BeanDefinition.ROLE_INFRASTRUCTURE);
+        registry.registerBeanDefinition(beanName, definition);
+        return new BeanDefinitionHolder(definition, beanName);
+    }
 
-	static BeanDefinitionHolder applyScopedProxyMode(
-			ScopeMetadata metadata, BeanDefinitionHolder definition, BeanDefinitionRegistry registry) {
+    @Nullable
+    private static DefaultListableBeanFactory unwrapDefaultListableBeanFactory(BeanDefinitionRegistry registry) {
+        if (registry instanceof DefaultListableBeanFactory dlbf) {
+            return dlbf;
+        }
+        else if (registry instanceof GenericApplicationContext gac) {
+            return gac.getDefaultListableBeanFactory();
+        }
+        else {
+            return null;
+        }
+    }
 
-		ScopedProxyMode scopedProxyMode = metadata.getScopedProxyMode();
-		if (scopedProxyMode.equals(ScopedProxyMode.NO)) {
-			return definition;
-		}
-		boolean proxyTargetClass = scopedProxyMode.equals(ScopedProxyMode.TARGET_CLASS);
-		return ScopedProxyCreator.createScopedProxy(definition, registry, proxyTargetClass);
-	}
+    public static void processCommonDefinitionAnnotations(AnnotatedBeanDefinition abd) {
+        /* 解析 Bean 上的 @Lazy、@Primary、@Fallback、@DependsOn、@Role、@Description 注解，并将这些信息封装到 BeanDefinition 中
+         * abd：BeanDefinition 对象
+         * abd.getMetadata()：Bean 上的所有注解信息
+         */
+        processCommonDefinitionAnnotations(abd, abd.getMetadata());
+    }
 
-	@Nullable
-	static AnnotationAttributes attributesFor(AnnotatedTypeMetadata metadata, Class<?> annotationType) {
-		return attributesFor(metadata, annotationType.getName());
-	}
+    static void processCommonDefinitionAnnotations(AnnotatedBeanDefinition abd, AnnotatedTypeMetadata metadata) {
+        //获取 Bean 上标注的 @Lazy 注解
+        AnnotationAttributes lazy = attributesFor(metadata, Lazy.class);
+        if (lazy != null) {
+            //如果 Bean 上标注了 @Lazy 注解，则将 @Lazy 注解中的 value 值设置给 BeanDefinition 中的 lazyInit 属性
+            abd.setLazyInit(lazy.getBoolean("value"));
+        }
+        else if (abd.getMetadata() != metadata) {
+            /* 如果从 metadata 中没有获取到 @Lazy 注解，且参数传进来的 metadata 不是 BeanDefinition 中的 metadata
+             * 则从 BeanDefinition 中的 metadata 获取 @Lazy 注解
+             */
+            lazy = attributesFor(abd.getMetadata(), Lazy.class);
+            if (lazy != null) {
+                abd.setLazyInit(lazy.getBoolean("value"));
+            }
+        }
 
-	@Nullable
-	static AnnotationAttributes attributesFor(AnnotatedTypeMetadata metadata, String annotationTypeName) {
-		return AnnotationAttributes.fromMap(metadata.getAnnotationAttributes(annotationTypeName));
-	}
+        //判断 Bean 上是否标注了 @Primary 注解
+        if (metadata.isAnnotated(Primary.class.getName())) {
+            //如果 Bean 上标注了 @Primary 注解，则将 BeanDefinition 中的 primary 属性设置为 true
+            abd.setPrimary(true);
+        }
+        //判断 Bean 上是否标注了 @Fallback 注解
+        if (metadata.isAnnotated(Fallback.class.getName())) {
+            //如果 Bean 上标注了 @Fallback 注解，则将 BeanDefinition 中的 fallback 属性设置为 true
+            abd.setFallback(true);
+        }
+        //获取 Bean 上标注的 @DependsOn 注解
+        AnnotationAttributes dependsOn = attributesFor(metadata, DependsOn.class);
+        if (dependsOn != null) {
+            //如果 Bean 上标注了 @DependsOn 注解，则将 @DependsOn 注解中的 value 值设置给 BeanDefinition 中的 dependsOn 属性
+            abd.setDependsOn(dependsOn.getStringArray("value"));
+        }
 
-	static Set<AnnotationAttributes> attributesForRepeatable(AnnotationMetadata metadata,
-			Class<? extends Annotation> annotationType, Class<? extends Annotation> containerType,
-			Predicate<MergedAnnotation<? extends Annotation>> predicate) {
+        //获取 Bean 上标注的 @Role 注解
+        AnnotationAttributes role = attributesFor(metadata, Role.class);
+        if (role != null) {
+            //如果 Bean 上标注了 @Role 注解，则将 @Role 注解中的 value 值设置给 BeanDefinition 中的 role 属性
+            abd.setRole(role.getNumber("value").intValue());
+        }
+        //获取 Bean 上标注的 @Description 注解
+        AnnotationAttributes description = attributesFor(metadata, Description.class);
+        if (description != null) {
+            //如果 Bean 上标注了 @Description 注解，则将 @Description 注解中的 value 值设置给 BeanDefinition 中的 description 属性
+            abd.setDescription(description.getString("value"));
+        }
+    }
 
-		return metadata.getMergedRepeatableAnnotationAttributes(annotationType, containerType, predicate, false, false);
-	}
+    static BeanDefinitionHolder applyScopedProxyMode(
+            ScopeMetadata metadata, BeanDefinitionHolder definition, BeanDefinitionRegistry registry) {
 
-	static Set<AnnotationAttributes> attributesForRepeatable(AnnotationMetadata metadata,
-			Class<? extends Annotation> annotationType, Class<? extends Annotation> containerType,
-			boolean sortByReversedMetaDistance) {
+        ScopedProxyMode scopedProxyMode = metadata.getScopedProxyMode();
+        if (scopedProxyMode.equals(ScopedProxyMode.NO)) {
+            return definition;
+        }
+        boolean proxyTargetClass = scopedProxyMode.equals(ScopedProxyMode.TARGET_CLASS);
+        return ScopedProxyCreator.createScopedProxy(definition, registry, proxyTargetClass);
+    }
 
-		return metadata.getMergedRepeatableAnnotationAttributes(annotationType, containerType, false, sortByReversedMetaDistance);
-	}
+    @Nullable
+    static AnnotationAttributes attributesFor(AnnotatedTypeMetadata metadata, Class<?> annotationType) {
+        /* 获取 Bean 上指定的注解信息
+         * metadata：Bean 上的所有注解信息
+         * annotationType：指定的注解的 Class 对象
+         */
+        return attributesFor(metadata, annotationType.getName());
+    }
+
+    @Nullable
+    static AnnotationAttributes attributesFor(AnnotatedTypeMetadata metadata, String annotationTypeName) {
+        /* 获取 Bean 上指定的注解信息
+         * metadata：Bean 上的所有注解信息
+         * annotationTypeName：注解的全限定类名
+         */
+        return AnnotationAttributes.fromMap(metadata.getAnnotationAttributes(annotationTypeName));
+    }
+
+    static Set<AnnotationAttributes> attributesForRepeatable(AnnotationMetadata metadata,
+                                                             Class<? extends Annotation> annotationType, Class<? extends Annotation> containerType,
+                                                             Predicate<MergedAnnotation<? extends Annotation>> predicate) {
+
+        return metadata.getMergedRepeatableAnnotationAttributes(annotationType, containerType, predicate, false, false);
+    }
+
+    static Set<AnnotationAttributes> attributesForRepeatable(AnnotationMetadata metadata,
+                                                             Class<? extends Annotation> annotationType, Class<? extends Annotation> containerType,
+                                                             boolean sortByReversedMetaDistance) {
+
+        return metadata.getMergedRepeatableAnnotationAttributes(annotationType, containerType, false, sortByReversedMetaDistance);
+    }
 
 }
