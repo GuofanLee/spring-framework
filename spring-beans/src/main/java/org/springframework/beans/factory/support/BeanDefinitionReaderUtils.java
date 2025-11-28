@@ -160,7 +160,16 @@ public abstract class BeanDefinitionReaderUtils {
 
         // Register bean definition under primary name.
         String beanName = definitionHolder.getBeanName();
-        //将 BeanDefinition 注册到容器中
+        /* 将 BeanDefinition 注册到容器中
+         * 实际调用的是 GenericApplicationContext 中的 registerBeanDefinition() 方法
+         * 而 GenericApplicationContext 只是实现了 BeanDefinitionRegistry 接口中的方法
+         * 这些方法又都直接调用了 DefaultListableBeanFactory 中的同名方法
+         * DefaultListableBeanFactory 也实现了 BeanDefinitionRegistry 接口
+         * 而且 DefaultListableBeanFactory 中真正维护了用来缓存 BeanDefinition 的 beanDefinitionMap
+         *
+         * beanName：Bean 名称
+         * definitionHolder.getBeanDefinition()：BeanDefinition 对象
+         */
         registry.registerBeanDefinition(beanName, definitionHolder.getBeanDefinition());
 
         // Register aliases for bean name, if any.

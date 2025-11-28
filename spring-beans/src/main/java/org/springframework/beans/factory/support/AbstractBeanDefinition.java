@@ -1342,11 +1342,13 @@ public abstract class AbstractBeanDefinition extends BeanMetadataAttributeAccess
      */
     public void validate() throws BeanDefinitionValidationException {
         if (hasMethodOverrides() && getFactoryMethodName() != null) {
+            //如果既有方法重写，又有工厂方法，则抛出异常
             throw new BeanDefinitionValidationException(
                     "Cannot combine factory method with container-generated method overrides: " +
                             "the factory method must create the concrete bean instance.");
         }
         if (hasBeanClass()) {
+            //如果 Bean 的 Class 对象存在，以及存在方法重写，则校验所有重写的方法在 Bean 中是否存在（包括其所有父类和实现的接口），如果不存在则抛出异常
             prepareMethodOverrides();
         }
     }
@@ -1359,6 +1361,7 @@ public abstract class AbstractBeanDefinition extends BeanMetadataAttributeAccess
     public void prepareMethodOverrides() throws BeanDefinitionValidationException {
         // Check that lookup methods exist and determine their overloaded status.
         if (hasMethodOverrides()) {
+            //如果存在方法重写，则校验所有重写的方法在 Bean 中是否存在（包括其所有父类和实现的接口），如果不存在则抛出异常
             getMethodOverrides().getOverrides().forEach(this::prepareMethodOverride);
         }
     }
@@ -1371,14 +1374,17 @@ public abstract class AbstractBeanDefinition extends BeanMetadataAttributeAccess
      * @throws BeanDefinitionValidationException in case of validation failure
      */
     protected void prepareMethodOverride(MethodOverride mo) throws BeanDefinitionValidationException {
+        //获取指定方法在 Bean 中定义的数量，即该方法在 Bean 中是否存在（包括其所有父类和实现的接口）
         int count = ClassUtils.getMethodCountForName(getBeanClass(), mo.getMethodName());
         if (count == 0) {
+            //如果要重写的方法数量为零，则抛出异常
             throw new BeanDefinitionValidationException(
                     "Invalid method override: no method with name '" + mo.getMethodName() +
                             "' on class [" + getBeanClassName() + "]");
         }
         else if (count == 1) {
             // Mark override as not overloaded, to avoid the overhead of arg type checking.
+            //如果要重写的方法的数量为 1，则将该重写的方法的 MethodOverride 对象中的 overloaded 属性设置为 false，以避免参数类型检查的开销（没理解是啥意思）
             mo.setOverloaded(false);
         }
     }

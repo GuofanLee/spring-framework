@@ -300,7 +300,10 @@ public class AnnotatedBeanDefinitionReader {
         BeanDefinitionHolder definitionHolder = new BeanDefinitionHolder(abd, beanName);
         //创建作用域代理：看不懂也没用过
         definitionHolder = AnnotationConfigUtils.applyScopedProxyMode(scopeMetadata, definitionHolder, this.registry);
-        //将 BeanDefinition 注册到容器中
+        /* 将 BeanDefinition 注册到容器中
+         * definitionHolder：封装了 BeanDefinition 和 beanName 的 BeanDefinitionHolder 对象
+         * this.registry：通常是当前 ApplicationContext 对象（实现了 BeanDefinitionRegistry 接口）
+         */
         BeanDefinitionReaderUtils.registerBeanDefinition(definitionHolder, this.registry);
     }
 
